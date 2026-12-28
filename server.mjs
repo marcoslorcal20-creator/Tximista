@@ -71,10 +71,12 @@ async function api(req, p) { // devuelve [código, objeto] o undefined
     if (!push.subs[id] && Object.keys(push.subs).length >= 5000) return [429, {}];
     const was = push.subs[id];
     push.subs[id] = { sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } }, lang: b.lang === 'eu' ? 'eu' : 'es', lines: arr(b.lines, 60).map(x => str(x, 80)),
-      alarms: arr(b.alarms, 20).map(a => ({ trip: str(a.trip, 200) || (a.v === live.net.v && live.ids.trips[a.i]?.join('|')) || '', i: a.i | 0, v: str(a.v, 20), d: a.d | 0, day: /^\d{4}-\d\d-\d\d$/.test(a.day) ? a.day : '', j: a.j | 0, min: Math.max(1, Math.min(60, a.min | 0)), off: !!a.off })).filter(a => a.day && a.trip),
+      alarms: arr(b.alarms, 20).map(a => ({ trip: str(a.trip, 200) || (a.v === live.net.v && live.ids.trips[a.i]?.join('|')) || '', i: a.i | 0, v: str(a.v, 20), d: a.d | 0, day: /^\d{4}-\d\d-\d\d$/.test(a.day) ? a.day : '', j: a.j | 0, min: Math.max(1, Math.min(60, a.min | 0)), off: !!a.off, go: Math.max(0, Math.min(60, a.go | 0)) })).filter(a => a.day && a.trip),
+      usual: arr(b.usual, 10).map(u => ({ id: str(u.id, 20), line: str(u.line, 80), h: str(u.h, 90), n: str(u.n, 90), la: +u.la || 0, lo: +u.lo || 0, time: /^\d\d:\d\d$/.test(u.time) ? u.time : '', days: arr(u.days, 7).filter(Number.isInteger), on: !!u.on, sent: was?.usual?.find(x => x.id === u.id && x.time === u.time)?.sent })).filter(u => u.time && u.id),
+      links: arr(b.links, 10).map(l => { const end = (x, t) => ({ trip: str(t, 200) || (l.v === live.net.v && live.ids.trips[x?.i]?.join('|')) || '', day: /^\d{4}-\d\d-\d\d$/.test(x?.day) ? x.day : '', j: x?.j | 0 }), a = end(l.a, l.ta), c = end(l.b, l.tb); return { a, b: c, walk: Math.max(0, Math.min(60, l.walk | 0)), sent: !!was?.links?.find(y => y.a.trip === a.trip && y.b.trip === c.trip && y.a.day === a.day)?.sent }; }).filter(l => l.a.trip && l.b.trip && l.a.day && l.b.day),
       trips: arr(b.trips, 12).map(t => ({ id: str(String(t.id), 20), name: str(t.name, 40), a: point(t.a), b: point(t.b), time: /^\d\d:\d\d$/.test(t.time) ? t.time : '08:00', days: arr(t.days, 7).filter(Number.isInteger), min: Math.max(1, Math.min(60, t.min | 0)), on: !!t.on, sent: was?.trips?.find(x => x.id === String(t.id) && x.time === t.time)?.sent })).filter(t => t.a && t.b) };
     await push.save(); if (b.test) return [200, { status: await push.send(id, { title: 'Tximista', body: b.lang === 'eu' ? 'Jakinarazpenak martxan daude.' : 'Las notificaciones ya funcionan.', url: '#perfil', tag: 'test' }) }];
-    return [200, { alarms: push.subs[id].alarms }];
+    return [200, { alarms: push.subs[id].alarms, links: push.subs[id].links.map(l => ({ ta: l.a.trip, tb: l.b.trip })) }];
   }
 }
 

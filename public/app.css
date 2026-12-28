@@ -92,3 +92,6 @@ input:not([type=checkbox],[type=file]),select,textarea,.pick{border-radius:12px;
 .line .now b{color:inherit}.hr .row b{font-size:17px}#tg .row{min-height:64px}
 .ask{text-align:center}.ask>svg.bolt{width:44px;height:44px}#dn{gap:8px;margin-bottom:10px}#lq{margin:4px 0 0}[hidden]{display:none!important}
 .acc{margin:4px 0 14px}#acc p{margin:10px 0}.btn:disabled{opacity:.5}
+
+.go{margin:4px 0 0}.go:empty,.xf:empty{display:none}.go b{font-weight:700}.note.calm{color:var(--ink)}.note+.note{border-top:0;margin-top:-22px}
+.gt{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}.gt .row{width:100%}.gt .del{border:0;background:none;color:var(--mut);height:44px;padding:0}.gt b{overflow-wrap:anywhere}#gf .two{margin-bottom:10px}.el2{text-decoration:none}

@@ -8,6 +8,8 @@ const T = {
       p.c = p.p.map(a => { let s = 0; return a.map(x => (s += x)); });
       p.s.forEach((s, j) => T.byStop[s].push([i, j]));
     });
+    // La estación del Topo que Euskotren llama solo "Irun" es la de Colón; así no se confunde con la de Renfe
+    net.stops.forEach((s, i) => { if (s[0] === 'Irun' && T.byStop[i].some(([p]) => net.ops[net.lines[net.pats[p].l][0]][0] === 'Euskotren')) { s[3] = 'Irun'; s[0] = 'Irun Colón'; } });
     // Medianoche de Madrid del primer día
     T.zero = T.midnight(net.day0);
     const cell = new Map(), K = 0.006, key = (a, b) => a + ',' + b;
@@ -170,6 +172,37 @@ const T = {
     l = l.filter(o => !l.some(x => x !== o && x.dep >= o.dep && x.arr <= o.arr && x.n <= o.n && (x.dep > o.dep || x.arr < o.arr || x.n < o.n)));
     l.sort(arrive ? (x, y) => y.dep - x.dep : (x, y) => x.arr - y.arr || x.n - y.n);
     return { list: l.slice(0, 6), walk: direct < 1800 ? T.walkMin(direct) : 0 };
+  },
+  // Último día con horarios publicados de cada operador: más allá no se sabe, no es que no haya servicio
+  until(o) {
+    if (T.un?.v !== T.net.v) { const r = T.net.ops.map(() => -1); for (const p of T.net.pats) for (let k = 0; k < p.t.length; k += 3) { const x = T.net.lines[p.l][0]; r[x] = Math.max(r[x], T.net.svcs[p.t[k]].lastIndexOf('1')); } T.un = { v: T.net.v, r }; }
+    return T.un.r[o];
+  },
+  // Tu bus de siempre: qué pasa con él el día d. st: ok, late, off (cancelado), plan (sin directo) o none (ese día no sale)
+  usual(u, d) {
+    const N = T.net, key = l => N.ops[N.lines[l][0]][0] + '|' + N.lines[l][1], [h, m] = u.time.split(':'), at = d * 1440 + +h * 60 + +m, is = x => key(N.pats[x.pi].l) === u.line && N.pats[x.pi].h === u.h;
+    const s = T.near(u.la, u.lo, 60).map(x => x[0]).filter(i => T.byStop[i].some(([p]) => key(N.pats[p].l) === u.line)).sort((a, b) => (N.stops[b][0] === u.n) - (N.stops[a][0] === u.n))[0]; if (s === undefined || d > T.until(N.lines.find((_x, l) => key(l) === u.line)[0])) return null;
+    const l = T.departures([s], at - 12, at + 900, 900).filter(is), x = l.filter(y => Math.abs(y.m - at) <= 12).sort((a, b) => Math.abs(a.m - at) - Math.abs(b.m - at))[0], next = l.find(y => y !== x && y.dl !== null && y.r > at);
+    return { st: !x ? 'none' : x.dl === null ? 'off' : x.dl === undefined ? 'plan' : x.dl > 2 ? 'late' : 'ok', x, next, s };
+  },
+  // Minutos que sobran en un transbordo con los retrasos de ahora; null si uno de los dos está cancelado
+  gap(a, b, walk) { const x = T.times(a.pi, a.k, a.d)[a.e], y = T.times(b.pi, b.k, b.d)[b.b]; return x.dl === null || y.dl === null ? null : Math.floor(y.r - x.r - walk + .001); },
+  // Festivos con fecha fija o ligada a la Semana Santa: [castellano, euskera]
+  fest(d) {
+    const s = T.day(d), y = +s.slice(0, 4), F = { '01-01': ['Año Nuevo', 'Urteberri'], '01-06': ['Reyes', 'Errege eguna'], '01-20': ['San Sebastián', 'San Sebastian eguna'], '05-01': ['1 de mayo', 'Maiatzaren 1a'], '07-31': ['San Ignacio', 'San Inazio'], '08-15': ['15 de agosto', 'Abuztuaren 15a'], '10-12': ['12 de octubre', 'Urriaren 12a'], '11-01': ['Todos los Santos', 'Santu guztien eguna'], '12-08': ['8 de diciembre', 'Abenduaren 8a'], '12-24': ['Nochebuena', 'Gabon gaua'], '12-25': ['Navidad', 'Eguberri'], '12-31': ['Nochevieja', 'Gabon zahar'] };
+    const a = y % 19, b = y / 100 | 0, c = y % 100, e = (19 * a + b - (b / 4 | 0) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, f = (32 + 2 * (b % 4) + 2 * (c / 4 | 0) - e - c % 4) % 7, g = (a + 11 * e + 22 * f) / 451 | 0, n = e + f - 7 * g + 114, pas = Date.UTC(y, (n / 31 | 0) - 1, n % 31 + 1), z = Math.round((Date.parse(s) - pas) / 864e5);
+    return F[s.slice(5)] || { '-3': ['Jueves Santo', 'Ostegun Santua'], '-2': ['Viernes Santo', 'Ostiral Santua'], 1: ['Lunes de Pascua', 'Pazko astelehena'] }[z];
+  },
+  // Días que no son como los demás: compara cada línea con el mismo día de otras semanas
+  special() {
+    if (T.sp?.v === T.net.v) return T.sp.r; const N = T.net, n = N.days, C = N.lines.map(() => new Uint16Array(n)), E = N.lines.map(() => new Float64Array(n));
+    for (const p of N.pats) for (let k = 0; k < p.t.length; k += 3) { const b = N.svcs[p.t[k]]; for (let d = 0; d < n; d++) if (b[d] === '1') { C[p.l][d]++; E[p.l][d] = Math.max(E[p.l][d], p.t[k + 1]); } }
+    const mid = (a, d) => { const v = []; for (let x = d % 7; x < n; x += 7) if (x !== d && !T.fest(x)) v.push(a[x]); return v.sort((x, y) => x - y)[v.length >> 1] || 0; }, r = [];
+    for (let d = 0; d < n; d++) {
+      const lines = [], ops = new Map(); N.lines.forEach((L, l) => { if (d > T.until(L[0])) return; const c = C[l][d], u = mid(C[l], d), o = ops.get(L[0]) || [0, 0]; ops.set(L[0], [o[0] + c, o[1] + u]); const night = c && E[l][d] >= 1500 && E[l][d] > mid(E[l], d) + 60; if (night || Math.abs(c - u) > Math.max(1, u * .12)) lines.push({ l, c, u, last: night ? E[l][d] : null }); });
+      const O = [...ops].filter(([, x]) => x[1] > 20).map(([o, x]) => ({ o, p: Math.round((x[0] / x[1] - 1) * 100) })), f = T.fest(d); if (f || O.some(x => Math.abs(x.p) >= 10)) r.push({ d, f, lines, ops: O });
+    }
+    T.sp = { v: N.v, r }; return r;
   },
   shape(pi) {
     const p = T.net.pats[pi]; if (p.G) return p.G;

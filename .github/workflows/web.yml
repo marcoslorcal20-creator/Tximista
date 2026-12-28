@@ -9,12 +9,14 @@ concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     environment: { name: github-pages, url: '${{ steps.web.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node lib/build.mjs
+      - run: node lib/publica.mjs
       - run: mkdir -p _site/data && cp -r public/. _site/ && cp data/net.json data/trips.json _site/data/
       - uses: actions/upload-pages-artifact@v3
       - id: web

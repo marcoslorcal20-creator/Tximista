@@ -27,7 +27,7 @@ const M = {
   draw() { if (M.on && !M.raf) M.raf = requestAnimationFrame(() => { M.raf = 0; M.paint(); }); },
   tile(z, x, y) {
     const k = z + '/' + x + '/' + y; let t = M.tiles.get(k);
-    if (!t) { t = new Image(); t.onload = () => { t.ok = 1; M.ok++; document.getElementById('attr').innerHTML = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'; M.draw(); }; t.onerror = () => { M.bad++; }; t.src = 'https://tile.openstreetmap.org/' + k + '.png'; M.tiles.set(k, t); if (M.tiles.size > 300) M.tiles.delete(M.tiles.keys().next().value); }
+    if (!t) { t = new Image(); t.onload = () => { t.ok = 1; M.ok++; document.getElementById('attr').innerHTML = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'; M.draw(); }; t.onerror = () => { M.bad++; }; t.crossOrigin = 'anonymous'; t.src = 'https://tile.openstreetmap.org/' + k + '.png'; M.tiles.set(k, t); if (M.tiles.size > 300) M.tiles.delete(M.tiles.keys().next().value); }
     return t.ok ? t : null;
   },
   paint() {
