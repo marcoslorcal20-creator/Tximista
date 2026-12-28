@@ -1,5 +1,5 @@
 // Abre al instante y sin conexión: guarda la app y los horarios; el directo nunca se guarda.
-const C = 'tximista-13', SHELL = ['./', 'app.css', 'core.js', 'cars.js', 'map.js', 'app.js', 'sans.woff2', 'icon.svg', 'manifest.webmanifest', 'data/net.json'];
+const C = 'tximista-14', SHELL = ['./', 'app.css', 'core.js', 'cars.js', 'map.js', 'app.js', 'sans.woff2', 'icon.svg', 'manifest.webmanifest', 'data/net.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'horarios' && x !== 'mapa').map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

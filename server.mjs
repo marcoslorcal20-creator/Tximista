@@ -56,12 +56,16 @@ async function api(req, p) { // devuelve [código, objeto] o undefined
     const text = str((await readBody(req)).text, 2000).trim(), f = path.join(DATA, 'comentarios.txt'), z = await fs.stat(f).catch(() => ({ size: 0 })); if (!text) return [400, {}]; if (z.size > 1e6) return [429, {}];
     await fs.appendFile(f, new Date().toISOString() + '\n' + text + '\n\n'); return [201, {}];
   }
-  if (p === '/api/cuenta') {
-    if (req.method === 'POST') { const c = await accounts.create(str((await readBody(req)).name, 40)); return c ? [201, c] : [429, {}]; }
-    const a = await accounts.get(code); if (!a) return [404, {}];
-    if (req.method === 'GET') return [200, a];
-    if (req.method === 'PUT') { await accounts.put(code, await readBody(req)); return [200, {}]; }
-    if (req.method === 'DELETE') { await accounts.remove(code); return [200, {}]; }
+  if (['/api/cuenta', '/api/entrar', '/api/clave', '/api/salir'].includes(p)) {
+    if (!accounts.ok) return [503, {}]; const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    if (p === '/api/entrar' && req.method === 'POST') { const b = await readBody(req), n = str(b.name, 40), w = str(b.pass, 200); return b.nueva ? accounts.create(n, w, b.data, ip) : accounts.enter(n, w, ip); }
+    if (p === '/api/clave' && req.method === 'POST') return accounts.pass(code, str((await readBody(req)).pass, 200));
+    if (p === '/api/salir' && req.method === 'POST') { await accounts.close(code); return [200, {}]; }
+    if (p === '/api/cuenta') {
+      if (req.method === 'GET') { const a = await accounts.get(code); return a ? [200, a] : [401, {}]; }
+      if (req.method === 'PUT') return await accounts.put(code, await readBody(req)) ? [200, {}] : [401, {}];
+      if (req.method === 'DELETE') return await accounts.remove(code) ? [200, {}] : [401, {}];
+    } return;
   }
   if (p === '/api/push') {
     if (req.method === 'GET') return [200, { key: push.key.pub }];
@@ -94,11 +98,11 @@ http.createServer(async (req, res) => {
     if (p.startsWith('/api/') || p === '/data/net.json') { // la web puede estar en otra dirección (GitHub Pages); no se usan cookies
       res.setHeader('access-control-allow-origin', '*'); if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-max-age': '86400' }); return res.end(); }
     }
-    if (p === '/api/cuenta' || p === '/api/push' || p === '/api/comentario') { const r = await api(req, p) || [405, {}]; return send(req, res, r[0], TYPE['.json'], Buffer.from(JSON.stringify(r[1])), { 'cache-control': 'no-store' }); }
+    if (['/api/cuenta', '/api/entrar', '/api/clave', '/api/salir', '/api/push', '/api/comentario'].includes(p)) { const r = await api(req, p) || [405, {}]; return send(req, res, r[0], TYPE['.json'], Buffer.from(JSON.stringify(r[1])), { 'cache-control': 'no-store' }); }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'text/plain', Buffer.from('No permitido'));
     if (p === '/api/puntual') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(notify.stats.days)), { 'cache-control': 'no-store' });
     if (p === '/api/salidas') { await live.get(); return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(salidas(new URL(req.url, 'http://x').searchParams))), { 'cache-control': 'no-store' }); }
-    if (p === '/api/live') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(await live.get())), { 'cache-control': 'no-store' });
+    if (p === '/api/live') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify({ ...await live.get(), cuentas: accounts.ok })), { 'cache-control': 'no-store' });
     if (p === '/api/estado') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(live.src.map(s => ({ op: s.f.id, tipo: s.k, elementos: s.d?.entity?.length ?? null, haceSeg: s.ok ? Math.round((Date.now() - s.ok) / 1000) : null, error: s.err || null })))), { 'cache-control': 'no-store' });
     if (p === '/data/net.json') {
       if (req.headers['if-none-match'] === netEtag) { res.writeHead(304, { etag: netEtag }); return res.end(); }
