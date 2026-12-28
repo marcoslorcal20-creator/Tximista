@@ -25,10 +25,14 @@ async function load() {
   notify ??= await new Notify(live, push).init(); notify.load(net);
 }
 // Con DATA_URL los horarios llegan ya preparados (los hace GitHub cada noche) y basta un servidor pequeño
+const dataUrl = f => new URL(f, process.env.DATA_URL.replace(/\/?$/, '/'));
+let dataTag = null; // para notar que GitHub ha publicado horarios nuevos sin descargarlos
+const tagOf = async () => (await fetch(dataUrl('net.json'), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(20000) })).headers.get('last-modified');
 async function fetchData() {
-  const get = async f => { const r = await fetch(new URL(f, process.env.DATA_URL.replace(/\/?$/, '/')), { cache: 'no-store', signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
+  const tag = await tagOf();
+  const get = async f => { const r = await fetch(dataUrl(f), { cache: 'no-store', signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
   const [net, trips] = await Promise.all([get('net.json'), get('trips.json')]); if (JSON.parse(net).v !== JSON.parse(trips).v) throw new Error('datos a medias');
-  await fs.writeFile(path.join(DATA, 'net.json'), net); await fs.writeFile(path.join(DATA, 'trips.json'), trips);
+  await fs.writeFile(path.join(DATA, 'net.json'), net); await fs.writeFile(path.join(DATA, 'trips.json'), trips); dataTag = tag;
 }
 const rebuild = () => (building ??= (process.env.DATA_URL ? fetchData() : build()).then(load).catch(e => console.error('Actualización fallida:', e.message)).finally(() => { building = null; }));
 try { await load(); } catch { console.log('Primera descarga de horarios (1-2 minutos)...'); await rebuild(); }
@@ -36,6 +40,7 @@ if (!live) { console.error('No hay horarios. Revisa la conexión y vuelve a arra
 const stale = () => live.net.day0 !== today() || live.net.missing.length && Date.now() - live.net.built > 3600e3;
 if (stale()) rebuild();
 setInterval(() => { if (stale() && new Date().getMinutes() % 20 === 0) rebuild(); }, 60e3).unref();
+if (process.env.DATA_URL) setInterval(() => tagOf().then(t => { if (t && t !== dataTag) rebuild(); }).catch(() => {}), +process.env.DATA_CHECK || 300e3).unref();
 
 let ticking = false;
 const beat = async () => { if (ticking) return; ticking = true; try { await notify.tick(); } catch (e) { console.error('Ciclo:', e.message); } ticking = false; };

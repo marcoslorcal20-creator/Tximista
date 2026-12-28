@@ -33,7 +33,7 @@ const M = {
   paint() {
     const { cv, g } = M, W = cv.clientWidth, H = cv.clientHeight, R = Math.min(devicePixelRatio || 1, 2.5); if (!W) return;
     if (cv.width !== Math.round(W * R) || cv.height !== Math.round(H * R)) { cv.width = Math.round(W * R); cv.height = Math.round(H * R); }
-    const ink = getComputedStyle(document.body).color, dark = M.dark = +ink.match(/\d+/)[0] > 128, bg = dark ? '#14233f' : '#f1f3f7';
+    const ink = getComputedStyle(document.body).color, dark = M.dark = +ink.match(/\d+/)[0] > 128, bg = dark ? '#1a1d20' : '#f1f3f7';
     g.setTransform(R, 0, 0, R, 0, 0); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     const [cx, cy] = M.px(...M.c, M.z), ox = cx - W / 2, oy = cy - H / 2;
     if (!(M.bad > 5 && !M.ok)) {
@@ -41,7 +41,7 @@ const M = {
       for (let x = Math.floor(ox / s); x * s < ox + W; x++) for (let y = Math.floor(oy / s); y * s < oy + H; y++) { const t = M.tile(z, x, y); if (t) g.drawImage(t, x * s - ox, y * s - oy, s + .5, s + .5); }
       if (M.ok) { // calles en gris suave; en oscuro, invertidas
         const mix = (op, c, a = 1) => { g.globalCompositeOperation = op; g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, W, H); };
-        mix('saturation', '#808080'); if (dark) { mix('difference', '#fff'); mix('source-over', '#12264a', .7); } else mix('source-over', '#fff', .45); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        mix('saturation', '#808080'); if (dark) { mix('difference', '#fff'); mix('source-over', '#1a1d20', .7); } else mix('source-over', '#fff', .45); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       }
     }
     // Las coordenadas de la red se proyectan una sola vez (zoom 0) y luego solo se escalan
@@ -50,20 +50,20 @@ const M = {
     M.pts ??= N.stops.map(s => M.px(s[1], s[2], 0));
     const stroke = q => { g.beginPath(); let lx = 1e9, ly = 0; for (let i = 0; i < q.length; i++) { const x = X(q[i]), y = Y(q[i]); if (i && i < q.length - 1 && Math.abs(x - lx) + Math.abs(y - ly) < 2) continue; i ? g.lineTo(x, y) : g.moveTo(x, y); lx = x; ly = y; } g.stroke(); };
     g.lineJoin = g.lineCap = 'round';
-    for (const [q, c, rail] of M.lines) { g.globalAlpha = M.sel?.legs ? .1 : rail ? .8 : .22; g.strokeStyle = rail ? (dark ? '#8fb0ff' : c) : dark ? '#c8ccd6' : '#5b6270'; g.lineWidth = rail ? 3 : 1.3; stroke(q); }
+    for (const [q, c, rail] of M.lines) { g.globalAlpha = M.sel?.legs ? .1 : rail ? .8 : .22; g.strokeStyle = rail ? (dark ? '#b4bbc1' : c) : dark ? '#c8ccd6' : '#5b6270'; g.lineWidth = rail ? 3 : 1.3; stroke(q); }
     g.globalAlpha = 1;
-    for (const l of M.sel?.legs || []) { const q = l.g.map(a => M.px(a[0], a[1], 0)); g.strokeStyle = dark ? '#0c1020' : '#fff'; g.lineWidth = 9; stroke(q); g.strokeStyle = l.c; g.lineWidth = 5; if (l.dash) g.setLineDash([2, 9]); stroke(q); g.setLineDash([]); }
+    for (const l of M.sel?.legs || []) { const q = l.g.map(a => M.px(a[0], a[1], 0)); g.strokeStyle = dark ? '#111315' : '#fff'; g.lineWidth = 9; stroke(q); g.strokeStyle = l.c; g.lineWidth = 5; if (l.dash) g.setLineDash([2, 9]); stroke(q); g.setLineDash([]); }
     const dot = (x, y, r, f, s, w) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = f; g.fill(); if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(); } };
     const inside = (x, y) => x > -20 && y > -20 && x < W + 20 && y < H + 20;
     const text = (t, x, y) => { g.lineWidth = 4; g.strokeStyle = bg; g.strokeText(t, x, y); g.fillStyle = ink; g.fillText(t, x, y); };
     g.textBaseline = 'middle'; const used = [];
-    if (!M.ok && M.z < 14) { g.font = '600 13px system-ui,sans-serif'; g.textAlign = 'center'; for (const [n, a, o] of M.towns) { const q = M.px(a, o, 0), x = X(q), y = Y(q) - 14, w = g.measureText(n).width / 2 + 6; if (!inside(x, y) || used.some(u => Math.abs(u[0] - x) < u[2] + w && Math.abs(u[1] - y) < 18)) continue; used.push([x, y, w]); text(n, x, y); } }
+    if (!M.ok && M.z < 14) { g.font = '600 13px Sans,system-ui,sans-serif'; g.textAlign = 'center'; for (const [n, a, o] of M.towns) { const q = M.px(a, o, 0), x = X(q), y = Y(q) - 14, w = g.measureText(n).width / 2 + 6; if (!inside(x, y) || used.some(u => Math.abs(u[0] - x) < u[2] + w && Math.abs(u[1] - y) < 18)) continue; used.push([x, y, w]); text(n, x, y); } }
     if (M.z >= 13 && !M.sel?.legs) {
       M.sc ??= T.byStop.map(b => { const o = [...new Set(b.map(([p]) => N.lines[N.pats[p].l][0]))]; return { c: o.slice(0, 2).map(x => N.ops[x][1]), o, r: b.some(([p]) => N.lines[N.pats[p].l][4] !== 3), b: b.some(([p]) => N.lines[N.pats[p].l][4] === 3) }; });
-      const big = M.z >= 15.3, r = big ? 13 : M.z > 14.4 ? 5.5 : 3.6, near = []; g.font = '650 13px system-ui,sans-serif'; g.textAlign = 'left';
+      const big = M.z >= 15.3, r = big ? 13 : M.z > 14.4 ? 5.5 : 3.6, near = []; g.font = '650 13px Sans,system-ui,sans-serif'; g.textAlign = 'left';
       M.pts.forEach((p, i) => { const x = X(p), y = Y(p), c = M.sc[i]; if (!inside(x, y) || !M.show(c.r && !c.b ? 2 : c.b && !c.r ? 1 : 0) || (M.op >= 0 && !c.o.includes(M.op)) || !c.c.length) return; near.push([x, y, i, c]); });
       for (const [x, y, , c] of near) { const small = big && used.some(u => Math.hypot(u[0] - x, u[1] - y) < 28); let f = c.c[0]; if (c.c[1]) { f = g.createLinearGradient(x - 8, y - 8, x + 8, y + 8); f.addColorStop(.35, c.c[0]); f.addColorStop(.65, c.c[1]); } dot(x, y, small ? 6 : r, f, big && !small ? '#fff' : dark ? '#0b101a' : '#fff', big && !small ? 2.6 : 1.4); if (big && !small) { used.push([x, y, 0]); g.strokeStyle = '#fff'; g.lineWidth = 1.3; g.beginPath(); g.roundRect(x - 5.5, y - 5, 11, 8.5, 2); g.moveTo(x - 5.5, y - .5); g.lineTo(x + 5.5, y - .5); g.moveTo(x - 3, y + 3.5); g.lineTo(x - (c.r ? 5 : 3), y + 5.5); g.moveTo(x + 3, y + 3.5); g.lineTo(x + (c.r ? 5 : 3), y + 5.5); g.stroke(); } }
-      if (M.z >= 15.6) { const lab = []; for (const [x, y, i] of near) { let n = N.stops[i][0]; if (n.length > 25) n = n.slice(0, 24) + '…'; const w = g.measureText(n).width + 22, bx = Math.max(6, Math.min(W - w - 6, x - w / 2)), by = y + 19; if (lab.some(u => bx < u[0] + u[2] && u[0] < bx + w && Math.abs(u[1] - by) < 31) || near.some(u => u[2] !== i && u[0] > bx - 8 && u[0] < bx + w + 8 && u[1] > by - 10 && u[1] < by + 36)) continue; lab.push([bx, by, w]); g.beginPath(); g.roundRect(bx, by, w, 27, 14); g.fillStyle = dark ? '#151822e8' : '#ffffffee'; g.fill(); g.strokeStyle = dark ? '#ffffff1f' : '#0000001a'; g.lineWidth = 1; g.stroke(); g.fillStyle = ink; g.fillText(n, bx + 11, by + 14); } }
+      if (M.z >= 15.6) { const lab = []; for (const [x, y, i] of near) { let n = N.stops[i][0]; if (n.length > 25) n = n.slice(0, 24) + '…'; const w = g.measureText(n).width + 22, bx = Math.max(6, Math.min(W - w - 6, x - w / 2)), by = y + 19; if (lab.some(u => bx < u[0] + u[2] && u[0] < bx + w && Math.abs(u[1] - by) < 31) || near.some(u => u[2] !== i && u[0] > bx - 8 && u[0] < bx + w + 8 && u[1] > by - 10 && u[1] < by + 36)) continue; lab.push([bx, by, w]); g.beginPath(); g.roundRect(bx, by, w, 27, 14); g.fillStyle = dark ? '#1b1e21ee' : '#ffffffee'; g.fill(); g.strokeStyle = dark ? '#ffffff1f' : '#0000001a'; g.lineWidth = 1; g.stroke(); g.fillStyle = ink; g.fillText(n, bx + 11, by + 14); } }
     }
     for (const s of M.sel?.stops || []) { const x = X(M.pts[s]), y = Y(M.pts[s]); dot(x, y, 9, dark ? '#fff' : '#0b0c0f', dark ? '#0b0c0f' : '#fff', 3); dot(x, y, 3.5, dark ? '#0b0c0f' : '#fff'); }
     if (M.me) { const q = M.px(...M.me, 0); dot(X(q), Y(q), 24, '#2f86e033'); dot(X(q), Y(q), 9, '#2f86e0', '#fff', 3.5); }
@@ -76,7 +76,7 @@ const M = {
     if (cv2.width !== cv.width || cv2.height !== cv.height) { cv2.width = cv.width; cv2.height = cv.height; }
     g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H); M.hit = []; if (M.hideCars) return;
     const [cx, cy] = M.px(...M.c, M.z), ox = cx - W / 2, oy = cy - H / 2, now = T.now(), f = M.sel?.follow;
-    g.font = '700 12px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 12px Sans,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const v of M.veh) {
       const p = N.pats[v.pi], L = N.lines[p.l]; if ((M.sel?.line !== undefined && p.l !== M.sel.line) || (!M.sel?.follow && (!M.show(L[4] === 3 ? 1 : 2) || (M.op >= 0 && L[0] !== M.op)))) continue;
       const me = f && v.pi === f.pi && v.k === f.k && v.d === f.d, q0 = M.px(v.la, v.lo, M.z); if (!me && (q0[0] - ox < -90 || q0[1] - oy < -90 || q0[0] - ox > W + 90 || q0[1] - oy > H + 90)) continue;
