@@ -2,7 +2,7 @@
 const T = {
   net: null, live: null, trips: new Map(), dead: new Map(), base: [], at: [], byStop: [], walk: [], alt: 0,
   load(net) {
-    T.net = net; T.base = []; T.byStop = net.stops.map(() => []); let n = 0;
+    T.net = net; T.idx = null; T.base = []; T.byStop = net.stops.map(() => []); let n = 0;
     net.pats.forEach((p, i) => {
       T.base.push(n); n += p.t.length / 3;
       p.c = p.p.map(a => { let s = 0; return a.map(x => (s += x)); });
@@ -27,6 +27,13 @@ const T = {
   dist: (a, b, c, d) => Math.hypot((a - c) * 111200, (b - d) * 80900),
   walkMin: m => Math.max(1, Math.ceil(m * 1.3 / 75)),
   now: () => (Date.now() - T.zero) / 60000,
+  // Igual en castellano que en euskera: Aristegui = Aristegi, Chingudi = Txingudi, Vidasoa = Bidasoa
+  fold: s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/gu(?=[ei])/g, 'g').replace(/qu/g, 'k').replace(/c(?=[ei])/g, 'z').replace(/ch|tx|ts|tz/g, 'x').replace(/c/g, 'k').replace(/v/g, 'b').replace(/y/g, 'i').replace(/h/g, ''),
+  rail: l => T.net.lines[l][4] !== 3,
+  find(q, max = 25, ok = () => true) {
+    const N = T.net, w = T.fold(q).split(/[^a-z0-9ñ]+/).filter(Boolean); if (!w.length) return []; T.idx ??= N.stops.map(s => T.fold(s[0] + ' ' + (s[3] || '')));
+    return T.idx.map((n, i) => [i, n]).filter(([i, n]) => w.every(x => n.includes(x)) && ok(i)).map(([i, n]) => [i, (n.startsWith(w[0]) ? 0 : 1) * 40 + N.stops[i][0].length - Math.min(30, T.byStop[i].length) - (T.byStop[i].some(([p]) => T.rail(N.pats[p].l)) ? 25 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, max).map(x => x[0]);
+  },
   hm(m) { m = ((Math.floor(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
   // Fecha AAAA-MM-DD del día n de los datos
   day(n) { const s = T.net.day0; return new Date(Date.UTC(+s.slice(0, 4), s.slice(4, 6) - 1, +s.slice(6) + n)).toISOString().slice(0, 10); },

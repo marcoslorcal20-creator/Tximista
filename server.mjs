@@ -8,6 +8,7 @@ import { build, DATA, today } from './lib/build.mjs';
 import { Live } from './lib/live.mjs';
 import { Push, validSub } from './lib/push.mjs';
 import { Notify } from './lib/notify.mjs';
+import { salidas } from './lib/salidas.mjs';
 import { Accounts } from './lib/accounts.mjs';
 
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public'), PORT = process.env.PORT || 8080;
@@ -94,6 +95,7 @@ http.createServer(async (req, res) => {
     if (p === '/api/cuenta' || p === '/api/push' || p === '/api/comentario') { const r = await api(req, p) || [405, {}]; return send(req, res, r[0], TYPE['.json'], Buffer.from(JSON.stringify(r[1])), { 'cache-control': 'no-store' }); }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'text/plain', Buffer.from('No permitido'));
     if (p === '/api/puntual') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(notify.stats.days)), { 'cache-control': 'no-store' });
+    if (p === '/api/salidas') { await live.get(); return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(salidas(new URL(req.url, 'http://x').searchParams))), { 'cache-control': 'no-store' }); }
     if (p === '/api/live') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(await live.get())), { 'cache-control': 'no-store' });
     if (p === '/api/estado') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(live.src.map(s => ({ op: s.f.id, tipo: s.k, elementos: s.d?.entity?.length ?? null, haceSeg: s.ok ? Math.round((Date.now() - s.ok) / 1000) : null, error: s.err || null })))), { 'cache-control': 'no-store' });
     if (p === '/data/net.json') {

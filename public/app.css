@@ -91,3 +91,4 @@ input:not([type=checkbox],[type=file]),select,textarea,.pick{border-radius:12px;
 .ask{padding:28px 20px!important}.ask>svg.bolt{color:var(--sky)}.ask .acts{justify-content:center;margin-bottom:0}.ask .acts .btn{flex:1;padding-inline:8px;white-space:nowrap}.load svg{fill:var(--sky)}
 .line .now b{color:inherit}.hr .row b{font-size:17px}#tg .row{min-height:64px}
 .ask{text-align:center}.ask>svg.bolt{width:44px;height:44px}#dn{gap:8px;margin-bottom:10px}#lq{margin:4px 0 0}[hidden]{display:none!important}
+.acc{margin:4px 0 14px}#acc p{margin:10px 0}.btn:disabled{opacity:.5}
