@@ -10,4 +10,4 @@ services:
     healthCheckPath: /api/estado
     envVars:
       - { key: NODE_VERSION, value: 22 }
-      - { key: DATA_URL, value: 'https://USUARIO.github.io/REPOSITORIO/data/' }
+      - { key: DATA_URL, value: 'https://marcoslorcal20-creator.github.io/Tximista/data/' }
