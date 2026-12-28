@@ -1,0 +1,21 @@
+# Publica la web en GitHub Pages con los horarios del día
+name: Web
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '17 2 * * *' }]
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.web.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node lib/build.mjs
+      - run: mkdir -p _site/data && cp -r public/. _site/ && cp data/net.json data/trips.json _site/data/
+      - uses: actions/upload-pages-artifact@v3
+      - id: web
+        uses: actions/deploy-pages@v4

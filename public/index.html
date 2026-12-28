@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tximista transporte Gipuzkoa</title>
+<meta name="claude:search" content="App de transporte público de Gipuzkoa en castellano y euskera: parada más cercana, mapa con autobuses y trenes en movimiento, seguimiento del viaje con la parada actual, rutas, trayectos guardados, widgets y puntualidad por línea. Diseño nocturno con rayos en amarillo eléctrico, tarjetas con el color de cada línea y tren o bus animado. Parecida a Garraio, Moovit o Transit.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="tx-server" content="">
+<meta name="theme-color" content="#0a0a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top"><button id="tile" type="button"></button><div><h1 id="tt"></h1><a id="state" href="#avisos" aria-live="polite"></a></div><a id="me" href="#perfil"></a></header>
+<main id="view" tabindex="-1"><div class="load"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.8 1.5 4 14h6l-1.8 8.5L20 9.5h-7z"/></svg><b>Tximista</b><span>Cargando como un rayo <span id="load"></span></span></div></main>
+<div id="stage" hidden><div id="mapbox"><canvas id="map"></canvas><canvas id="mapv" aria-hidden="true"></canvas>
+  <div id="mapbtn"><div><button id="zin" type="button" aria-label="+">+</button><button id="zout" type="button" aria-label="−">−</button></div><button id="z3d" type="button" aria-pressed="false">3D</button><button id="zme" type="button"><svg viewBox="0 0 24 24"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button></div>
+  <a id="mapfull" href="#mapa"></a><small id="attr"></small></div></div>
+<div id="toast" role="status" hidden></div>
+<div id="opbar" hidden></div>
+<nav id="tabs"></nav>
+<dialog id="dlg"></dialog>
+<script src="core.js"></script>
+<script src="cars.js"></script>
+<script src="map.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

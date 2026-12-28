@@ -1,0 +1,13 @@
+# Servidor del directo en Render (plan gratuito)
+services:
+  - type: web
+    name: tximista
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: 'true'
+    startCommand: node --max-old-space-size=400 server.mjs
+    healthCheckPath: /api/estado
+    envVars:
+      - { key: NODE_VERSION, value: 22 }
+      - { key: DATA_URL, value: 'https://USUARIO.github.io/REPOSITORIO/data/' }
