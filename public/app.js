@@ -113,6 +113,8 @@ function planWire(val, done = () => {}) {
 
 // ---------- Avisos ----------
 const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+// Si la llave del servidor ha cambiado, la suscripción vieja ya no recibe nada: se hace otra
+async function pushFresh() { const reg = await navigator.serviceWorker.ready, key = un64((await api('push')).key), old = await reg.pushManager.getSubscription(), k = old?.options?.applicationServerKey && new Uint8Array(old.options.applicationServerKey); if (old && (!k || k.join() === key.join())) return; if (old) await old.unsubscribe(); await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); }
 async function pushSend(extra = {}) { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return; const r = await api('push', { method: 'POST', body: { sub: sub.toJSON(), lang, lines: follow, alarms, trips, usual, links, ...extra } }); if (r.links) { links = links.map((a, i) => ({ ...a, ta: r.links[i]?.ta || a.ta, tb: r.links[i]?.tb || a.tb })); store.set('links', links); } if (r.alarms) { alarms = alarms.map((a, i) => ({ ...a, trip: r.alarms[i]?.trip || a.trip })); store.set('alarms', alarms); } return r; }
 async function pushToggle(on) {
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
@@ -120,7 +122,7 @@ async function pushToggle(on) {
   try {
     const reg = await navigator.serviceWorker.ready, old = await reg.pushManager.getSubscription(); if (!on) { if (old) { await api('push', { method: 'DELETE', body: { sub: old.toJSON() } }); await old.unsubscribe(); } pushOn = false; return; }
     if (await Notification.requestPermission() !== 'granted') return toast(_('Has bloqueado las notificaciones. Actívalas en los ajustes del navegador.', 'Jakinarazpenak blokeatuta daude. Aktibatu nabigatzailearen ezarpenetan.'), 7000);
-    if (!old) await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: un64((await api('push')).key) }); pushOn = true; await pushSend({ test: true });
+    await pushFresh(); pushOn = true; await pushSend({ test: true });
   } catch (e) { console.error(e); toast(_('No se han podido activar las notificaciones.', 'Ezin izan dira jakinarazpenak aktibatu.')); }
 }
 const findAlarm = (x, off) => alarms.findIndex(a => a.v === N.v && a.i === x.i && a.d === x.d && a.j === x.j && a.off === off && !a.pre === !x.pre);
@@ -418,7 +420,7 @@ function status() { const e = $('#state'), n = T.live ? new Set([...T.veh.keys()
 async function live() {
   try {
     const l = await (async () => { const r = await fetch(HOST + 'api/live', { cache: 'no-store', signal: AbortSignal.timeout(20000) }); if (!r.ok) throw 0; return r.json(); })(); if (l.v !== N.v) { const q = await fetch(HOST + 'data/net.json', { cache: 'no-cache' }), z = HOST && q.ok && q.clone(), n = await q.json(); if (z && n.v === l.v) await (await caches.open('horarios')).put('horarios-servidor', z); if (n.v === l.v && !sessionStorage.getItem('r' + n.v)) { sessionStorage.setItem('r' + n.v, 1); return location.reload(); } }
-    const first = !server; server = true; if (acct !== !!l.cuentas && (l.cuentas || !signed())) { acct = !!l.cuentas; store.set('acct', acct); if (cur[0] === 'perfil') pages.perfil(); } T.setLive(l); liveErr = 0; newAlerts(); if (first) { pull(); fetch(HOST + 'api/puntual').then(r => r.json()).then(d => { days = d; }).catch(() => {}); if ('serviceWorker' in navigator && window.PushManager) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { pushOn = !!s && Notification.permission === 'granted'; if (pushOn) pushSend().catch(() => {}); }).catch(() => {}); }
+    const first = !server; server = true; if (acct !== !!l.cuentas && (l.cuentas || !signed())) { acct = !!l.cuentas; store.set('acct', acct); if (cur[0] === 'perfil') pages.perfil(); } T.setLive(l); liveErr = 0; newAlerts(); if (first) { pull(); fetch(HOST + 'api/puntual').then(r => r.json()).then(d => { days = d; }).catch(() => {}); if ('serviceWorker' in navigator && window.PushManager) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { pushOn = !!s && Notification.permission === 'granted'; if (pushOn) pushFresh().then(() => pushSend()).catch(e => { console.error(e); navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => { pushOn = !!s; }); }); }).catch(() => {}); }
   } catch { if (++liveErr > 2) T.setLive(null); }
   tick(); clearTimeout(live.t); if (!document.hidden) live.t = setTimeout(live, liveErr > 2 ? 120e3 : 20e3);
 }

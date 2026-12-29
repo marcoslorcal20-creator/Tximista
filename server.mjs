@@ -15,7 +15,7 @@ const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public'), P
 const TYPE = { '.webp': 'image/webp', '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 let netBody, netEtag, live, notify, building = null;
 await fs.mkdir(DATA, { recursive: true });
-const push = await new Push().init(), accounts = await new Accounts().init();
+const accounts = await new Accounts().init(), push = await new Push().init(accounts);
 
 async function load() {
   const raw = await fs.readFile(path.join(DATA, 'net.json')), net = JSON.parse(raw), ids = JSON.parse(await fs.readFile(path.join(DATA, 'trips.json')));
