@@ -95,3 +95,4 @@ input:not([type=checkbox],[type=file]),select,textarea,.pick{border-radius:12px;
 
 .go{margin:4px 0 0}.go:empty,.xf:empty{display:none}.go b{font-weight:700}.note.calm{color:var(--ink)}.note+.note{border-top:0;margin-top:-22px}
 .gt{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}.gt .row{width:100%}.gt .del{border:0;background:none;color:var(--mut);height:44px;padding:0}.gt b{overflow-wrap:anywhere}#gf .two{margin-bottom:10px}.el2{text-decoration:none}
+.code{font:700 28px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.08em;user-select:all;-webkit-user-select:all;margin:4px 0}#ri[aria-pressed=true]{background:var(--ok,#4FC98D);color:#111315}

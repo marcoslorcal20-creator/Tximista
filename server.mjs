@@ -8,7 +8,7 @@ import { build, DATA, today } from './lib/build.mjs';
 import { Live } from './lib/live.mjs';
 import { Push, validSub } from './lib/push.mjs';
 import { Notify } from './lib/notify.mjs';
-import { salidas } from './lib/salidas.mjs';
+import { salidas, viaje } from './lib/salidas.mjs';
 import { Accounts } from './lib/accounts.mjs';
 
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public'), PORT = process.env.PORT || 8080;
@@ -67,6 +67,14 @@ async function api(req, p) { // devuelve [código, objeto] o undefined
       if (req.method === 'DELETE') return await accounts.remove(code) ? [200, {}] : [401, {}];
     } return;
   }
+  if (p === '/api/viaje') {
+    if (!accounts.ok) return [503, {}]; const q = new URL(req.url, 'http://x').searchParams, ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    if (req.method === 'GET' && !code) { await live.get(); if (!q.get('c')) return [200, viaje(live)]; const r = await accounts.byCode(q.get('c'), ip); return [200, r ? viaje(live, r.v || {}) : { t: Date.now(), estado: 'codigo' }]; }
+    if (req.method === 'GET') { const c = await accounts.code(code); return c ? [200, { codigo: c }] : [401, {}]; }
+    if (req.method !== 'POST') return; const b = await readBody(req); if (b.nuevo) { const c = await accounts.code(code, true); return c ? [200, { codigo: c }] : [401, {}]; }
+    const trip = b.v === live.net.v && live.ids.trips[b.i]?.join('|'); if (!b.fin && !(trip && /^\d{4}-\d\d-\d\d$/.test(b.day) && b.e > b.j)) return [400, {}];
+    if (!await accounts.ride(code, b.fin ? {} : { trip, day: b.day, j: b.j | 0, e: b.e | 0 })) return [401, {}]; return [200, { codigo: await accounts.code(code) }];
+  }
   if (p === '/api/push') {
     if (req.method === 'GET') return [200, { key: push.key.pub }];
     const b = await readBody(req); if (!validSub(b.sub)) return [400, {}]; const id = push.id(b.sub.endpoint);
@@ -75,7 +83,7 @@ async function api(req, p) { // devuelve [código, objeto] o undefined
     if (!push.subs[id] && Object.keys(push.subs).length >= 5000) return [429, {}];
     const was = push.subs[id];
     push.subs[id] = { sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } }, lang: b.lang === 'eu' ? 'eu' : 'es', lines: arr(b.lines, 60).map(x => str(x, 80)),
-      alarms: arr(b.alarms, 20).map(a => ({ trip: str(a.trip, 200) || (a.v === live.net.v && live.ids.trips[a.i]?.join('|')) || '', i: a.i | 0, v: str(a.v, 20), d: a.d | 0, day: /^\d{4}-\d\d-\d\d$/.test(a.day) ? a.day : '', j: a.j | 0, min: Math.max(1, Math.min(60, a.min | 0)), off: !!a.off, go: Math.max(0, Math.min(60, a.go | 0)) })).filter(a => a.day && a.trip),
+      alarms: arr(b.alarms, 20).map(a => ({ trip: str(a.trip, 200) || (a.v === live.net.v && live.ids.trips[a.i]?.join('|')) || '', i: a.i | 0, v: str(a.v, 20), d: a.d | 0, day: /^\d{4}-\d\d-\d\d$/.test(a.day) ? a.day : '', j: a.j | 0, min: Math.max(1, Math.min(60, a.min | 0)), off: !!a.off, pre: Math.max(0, Math.min(200, a.pre | 0)), go: Math.max(0, Math.min(60, a.go | 0)) })).filter(a => a.day && a.trip),
       usual: arr(b.usual, 10).map(u => ({ id: str(u.id, 20), line: str(u.line, 80), h: str(u.h, 90), n: str(u.n, 90), la: +u.la || 0, lo: +u.lo || 0, time: /^\d\d:\d\d$/.test(u.time) ? u.time : '', days: arr(u.days, 7).filter(Number.isInteger), on: !!u.on, sent: was?.usual?.find(x => x.id === u.id && x.time === u.time)?.sent })).filter(u => u.time && u.id),
       links: arr(b.links, 10).map(l => { const end = (x, t) => ({ trip: str(t, 200) || (l.v === live.net.v && live.ids.trips[x?.i]?.join('|')) || '', day: /^\d{4}-\d\d-\d\d$/.test(x?.day) ? x.day : '', j: x?.j | 0 }), a = end(l.a, l.ta), c = end(l.b, l.tb); return { a, b: c, walk: Math.max(0, Math.min(60, l.walk | 0)), sent: !!was?.links?.find(y => y.a.trip === a.trip && y.b.trip === c.trip && y.a.day === a.day)?.sent }; }).filter(l => l.a.trip && l.b.trip && l.a.day && l.b.day),
       trips: arr(b.trips, 12).map(t => ({ id: str(String(t.id), 20), name: str(t.name, 40), a: point(t.a), b: point(t.b), time: /^\d\d:\d\d$/.test(t.time) ? t.time : '08:00', days: arr(t.days, 7).filter(Number.isInteger), min: Math.max(1, Math.min(60, t.min | 0)), on: !!t.on, sent: was?.trips?.find(x => x.id === String(t.id) && x.time === t.time)?.sent })).filter(t => t.a && t.b) };
@@ -98,7 +106,7 @@ http.createServer(async (req, res) => {
     if (p.startsWith('/api/') || p === '/data/net.json') { // la web puede estar en otra dirección (GitHub Pages); no se usan cookies
       res.setHeader('access-control-allow-origin', '*'); if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-max-age': '86400' }); return res.end(); }
     }
-    if (['/api/cuenta', '/api/entrar', '/api/clave', '/api/salir', '/api/push', '/api/comentario'].includes(p)) { const r = await api(req, p) || [405, {}]; return send(req, res, r[0], TYPE['.json'], Buffer.from(JSON.stringify(r[1])), { 'cache-control': 'no-store' }); }
+    if (['/api/cuenta', '/api/entrar', '/api/clave', '/api/salir', '/api/viaje', '/api/push', '/api/comentario'].includes(p)) { const r = await api(req, p) || [405, {}]; return send(req, res, r[0], TYPE['.json'], Buffer.from(JSON.stringify(r[1])), { 'cache-control': 'no-store' }); }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(req, res, 405, 'text/plain', Buffer.from('No permitido'));
     if (p === '/api/puntual') return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(notify.stats.days)), { 'cache-control': 'no-store' });
     if (p === '/api/salidas') { await live.get(); return send(req, res, 200, TYPE['.json'], Buffer.from(JSON.stringify(salidas(new URL(req.url, 'http://x').searchParams))), { 'cache-control': 'no-store' }); }
